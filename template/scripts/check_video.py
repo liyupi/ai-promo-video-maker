@@ -24,9 +24,13 @@ a = ap.parse_args()
 tm = json.load(open(os.path.join(ROOT, "src", "timing.json"), encoding="utf-8"))
 errors, notes = [], []
 
-probe = json.loads(subprocess.run(
+probe_result = subprocess.run(
     ["ffprobe", "-v", "error", "-show_entries", "stream=codec_type,codec_name,width,height,r_frame_rate:format=duration", "-of", "json", a.video],
-    capture_output=True, text=True).stdout)
+    capture_output=True, text=True)
+if probe_result.returncode != 0:
+    detail = probe_result.stderr.strip() or "ffprobe 执行失败"
+    raise SystemExit(f"ERROR 无法读取成片 {a.video}（{detail}）")
+probe = json.loads(probe_result.stdout)
 v = next((s for s in probe["streams"] if s["codec_type"] == "video"), None)
 au = next((s for s in probe["streams"] if s["codec_type"] == "audio"), None)
 dur = float(probe["format"]["duration"])
